@@ -1,0 +1,30 @@
+# Unity: generated, rebuilt on demand
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+.utmp/
+*.csproj
+*.sln
+*.slnx
+*.apk
+*.aab
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
+
+# Editors and system
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Never commit signing keys or licences
+*.keystore
+*.jks
+*.ulf
+*.env

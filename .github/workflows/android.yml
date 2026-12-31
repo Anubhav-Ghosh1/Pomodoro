@@ -1,0 +1,71 @@
+name: Android APK
+
+# Code pushes never start this. It runs when a finished APK is uploaded to the "apk" branch
+# (tools/publish-apk.sh), or by hand from the Actions tab.
+on:
+  push:
+    branches: [apk]
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build with Unity on GitHub (slow). Unticked only republishes the last uploaded APK.
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  publish:
+    name: Publish uploaded APK
+    if: ${{ !inputs.build }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: apk
+      - name: Attach to the release
+        run: |
+          gh release view test-build >/dev/null 2>&1 || gh release create test-build --target main --title "Android test build" --notes "Latest test APK. Android 8.0 or newer, 64-bit."
+          gh release upload test-build PomodoroGarden.apk --clobber
+
+  build:
+    name: Build with Unity
+    if: ${{ inputs.build }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Make room for the Unity image
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: PomodoroGarden/Library
+          key: library-android-${{ hashFiles('PomodoroGarden/Packages/packages-lock.json', 'PomodoroGarden/Assets/**') }}
+          restore-keys: library-android-
+      - uses: game-ci/unity-builder@v6.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: PomodoroGarden
+          targetPlatform: Android
+          buildMethod: PomodoroGarden.Editor.Builder.BuildAndroidTest
+          versioning: None
+          containerRegistryImageVersion: '4'
+          allowDirtyBuild: true
+      - name: Attach to the release
+        run: |
+          cp PomodoroGarden/Builds/PomodoroGarden-test.apk PomodoroGarden.apk
+          gh release view test-build >/dev/null 2>&1 || gh release create test-build --target main --title "Android test build" --notes "Latest test APK. Android 8.0 or newer, 64-bit."
+          gh release upload test-build PomodoroGarden.apk --clobber
