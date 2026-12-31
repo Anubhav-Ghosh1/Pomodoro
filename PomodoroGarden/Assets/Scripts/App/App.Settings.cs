@@ -9,8 +9,7 @@ namespace PomodoroGarden
         void OpenSettings()
         {
             var d = Model.Data;
-            var debug = Debug.isDebugBuild;
-            var panel = OpenPanel(debug ? 1330 : 830, true);
+            var panel = OpenPanel(830, true);
             Ui.Label(panel, "Title", "Settings", 60, Palette.Text, TextAlignmentOptions.Center, true).rectTransform.Top(40, 80, 40);
 
             Stepper(panel, 150, "Focus", 5, 90, 5, () => d.focusMinutes, v => d.focusMinutes = v);
@@ -22,22 +21,8 @@ namespace PomodoroGarden
                 _ads.SetConsent(d.consentGiven);
             });
 
-            var y = 650f;
-            if (debug)
-            {
-                Ui.Label(panel, "TestHeader", "Testing (development build only)", 34, Palette.Warning, TextAlignmentOptions.Left).rectTransform.Top(y, 50, 50);
-                Row(panel, y + 60, "1 minute lasts", () => Model.SecondsPerMinute < 60 ? "1 second" : "1 minute", () =>
-                {
-                    // Changing the speed of a session in progress would jump it, so start clean.
-                    Model.Reset();
-                    Model.SecondsPerMinute = Model.SecondsPerMinute < 60 ? 60 : 1;
-                });
-                Row(panel, y + 180, "Current plant", () => Model.IsThirsty(d.currentPlant) ? "Dry" : "Dry it out", () => Model.SetWater(d.currentPlant, .1f));
-                Row(panel, y + 300, "LevelPlay tools", () => _ads.CanOpenTestSuite ? "Test Suite" : "Not ready", () => { if (_ads.CanOpenTestSuite) _ads.OpenTestSuite(); });
-                y += 500;
-            }
             var done = Ui.Button(panel, "DoneButton", "Done", 44, Palette.Accent, Palette.OnAccent, CloseDialog);
-            ((RectTransform)done.transform).Top(y, 130, 60);
+            ((RectTransform)done.transform).Top(650, 130, 60);
         }
 
         static RectTransform RowBase(Transform panel, float y, string label)

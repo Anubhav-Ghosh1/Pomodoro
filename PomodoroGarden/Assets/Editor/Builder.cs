@@ -54,7 +54,7 @@ namespace PomodoroGarden.Editor
         }
 
         [MenuItem("Pomodoro Garden/Build test APK")]
-        public static void BuildAndroidTest() => Build(BuildTarget.Android, "Builds/PomodoroGarden-test.apk", BuildOptions.Development);
+        public static void BuildAndroidTest() => Build(BuildTarget.Android, "Builds/PomodoroGarden-test.apk", BuildOptions.None);
 
         static void Build(BuildTarget target, string path, BuildOptions options)
         {

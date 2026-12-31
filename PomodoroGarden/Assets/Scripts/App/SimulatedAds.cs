@@ -13,10 +13,10 @@ namespace PomodoroGarden
 
         public void Init(bool consent) { }
         public void SetConsent(bool consent) { }
+        public Vector2Int BannerAt { get; private set; }
+        public void PlaceBanner(Vector2Int topLeft) => BannerAt = topLeft;
         public bool RewardedReady => _open == null;
         public bool InterstitialReady => _open == null;
-        public bool CanOpenTestSuite => false;
-        public void OpenTestSuite() { }
         public void ShowRewarded(Action<bool> done) => Open("Rewarded ad", "The reward is given when the countdown ends.", done);
         public void ShowInterstitial(Action<bool> done) => Open("Interstitial ad", "Shown after every 2 focus sessions.", done);
 

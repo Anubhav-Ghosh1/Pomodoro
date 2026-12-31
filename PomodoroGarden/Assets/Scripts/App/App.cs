@@ -33,6 +33,9 @@ namespace PomodoroGarden
         AudioClip _chime;
         Vector2 _laidOutFor;
         Rect _laidOutSafe;
+        float _bottomInset, _nextInsetCheck;
+        /// <summary>Stands in for Android's navigation bar, in pixels, when checking on a desktop.</summary>
+        public static float SimulatedBottomInset;
 
         void Awake()
         {
@@ -89,7 +92,7 @@ namespace PomodoroGarden
 
         void Update()
         {
-            if (_laidOutFor != new Vector2(Screen.width, Screen.height) || _laidOutSafe != Screen.safeArea) Layout();
+            if (_laidOutFor != new Vector2(Screen.width, Screen.height) || _laidOutSafe != Screen.safeArea || InsetChanged()) Layout();
 
             // Until the privacy question is answered its dialog must stay on top.
             if (Model.Data.consentAsked && Model.Tick(out var finished)) OnPhaseFinished(finished);
@@ -260,7 +263,10 @@ namespace PomodoroGarden
         {
             _laidOutFor = new Vector2(Screen.width, Screen.height);
             _laidOutSafe = Screen.safeArea;
+            _bottomInset = BottomInset();
             var s = Screen.safeArea;
+            // Unity's safe area can leave out the navigation bar, so take whichever reaches higher.
+            s.yMin = Mathf.Max(s.yMin, _bottomInset);
             _safe.anchorMin = new Vector2(s.xMin / Screen.width, s.yMin / Screen.height);
             _safe.anchorMax = new Vector2(s.xMax / Screen.width, s.yMax / Screen.height);
             _safe.offsetMin = _safe.offsetMax = Vector2.zero;
@@ -275,9 +281,35 @@ namespace PomodoroGarden
             _adDock.rectTransform.offsetMax = new Vector2(400, dock);
             ((RectTransform)_adDock.transform.GetChild(0)).At(.5f, 1, 0, -BannerGapDp * dp, 320 * dp, BannerDp * dp);
             Canvas.ForceUpdateCanvases();
+            var corners = new Vector3[4];
+            ((RectTransform)_adDock.transform.GetChild(0)).GetWorldCorners(corners); // pixels, as the canvas is an overlay
+            _ads.PlaceBanner(new Vector2Int(Mathf.RoundToInt(corners[1].x), Mathf.RoundToInt(Screen.height - corners[1].y)));
+            Canvas.ForceUpdateCanvases();
             LayoutFocus();
             LayoutGarden();
             LayoutHistory();
+        }
+
+        bool InsetChanged()
+        {
+            if (Time.unscaledTime < _nextInsetCheck) return false;
+            _nextInsetCheck = Time.unscaledTime + .5f;
+            return !Mathf.Approximately(BottomInset(), _bottomInset);
+        }
+
+        /// <summary>Height of Android's navigation bar in pixels, 0 while it is hidden.</summary>
+        static float BottomInset()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+            using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+            using (var window = activity.Call<AndroidJavaObject>("getWindow"))
+            using (var decor = window.Call<AndroidJavaObject>("getDecorView"))
+            using (var insets = decor.Call<AndroidJavaObject>("getRootWindowInsets"))
+                return insets == null ? 0 : insets.Call<int>("getSystemWindowInsetBottom");
+#else
+            return SimulatedBottomInset;
+#endif
         }
 
         static float PixelsPerDp()

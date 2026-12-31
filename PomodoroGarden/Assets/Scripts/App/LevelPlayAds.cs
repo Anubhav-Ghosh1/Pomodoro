@@ -14,6 +14,7 @@ namespace PomodoroGarden
         LevelPlayRewardedAd _rewarded;
         LevelPlayInterstitialAd _interstitial;
         LevelPlayBannerAd _banner;
+        Vector2Int _bannerAt;
         Action<bool> _rewardedDone, _interstitialDone;
         bool _interstitialDisplayed, _ready;
         int _initFailures, _rewardedFailures, _interstitialFailures, _bannerFailures;
@@ -24,11 +25,6 @@ namespace PomodoroGarden
             LevelPlay.OnInitFailed += OnInitFailed;
             // Must be set before Init.
             SetConsent(personalisedAdsConsent);
-            if (Debug.isDebugBuild)
-            {
-                LevelPlay.SetMetaData("is_test_suite", "enable");
-                LevelPlay.SetAdaptersDebug(true);
-            }
             LevelPlay.Init(Config.androidAppKey.Trim());
         }
 
@@ -66,15 +62,7 @@ namespace PomodoroGarden
             _interstitial.OnAdClosed += OnInterstitialClosed;
             _interstitial.LoadAd();
 
-            var config = new LevelPlayBannerAd.Config.Builder()
-                .SetSize(LevelPlayAdSize.BANNER)
-                .SetPosition(LevelPlayBannerPosition.BottomCenter)
-                .SetRespectSafeArea(true)
-                .Build();
-            _banner = new LevelPlayBannerAd(Config.bannerAdUnitId.Trim(), config);
-            _banner.OnAdLoaded += OnBannerLoaded;
-            _banner.OnAdLoadFailed += OnBannerLoadFailed;
-            _banner.LoadAd();
+            CreateBanner();
         }
 
         void Retry(ref int failures, Action load)
@@ -164,6 +152,40 @@ namespace PomodoroGarden
 
         // ---- Banner ----
 
+        /// <summary>
+        /// The app decides the exact spot. The SDK's own "bottom, respecting the safe area" uses different insets
+        /// from Unity's on some phones, which put the banner on top of the tabs.
+        /// </summary>
+        public void PlaceBanner(Vector2Int topLeft)
+        {
+            if (topLeft == _bannerAt) return;
+            _bannerAt = topLeft;
+            if (_ready) CreateBanner(); // a banner can't be moved once made
+        }
+
+        void CreateBanner()
+        {
+            DestroyBanner();
+            var config = new LevelPlayBannerAd.Config.Builder()
+                .SetSize(LevelPlayAdSize.BANNER)
+                .SetPosition(new LevelPlayBannerPosition(_bannerAt))
+                .SetRespectSafeArea(false)
+                .Build();
+            _banner = new LevelPlayBannerAd(Config.bannerAdUnitId.Trim(), config);
+            _banner.OnAdLoaded += OnBannerLoaded;
+            _banner.OnAdLoadFailed += OnBannerLoadFailed;
+            _banner.LoadAd();
+        }
+
+        void DestroyBanner()
+        {
+            if (_banner == null) return;
+            _banner.OnAdLoaded -= OnBannerLoaded;
+            _banner.OnAdLoadFailed -= OnBannerLoadFailed;
+            _banner.DestroyAd();
+            _banner = null;
+        }
+
         void OnBannerLoaded(LevelPlayAdInfo _) => _bannerFailures = 0;
         void OnBannerLoadFailed(LevelPlayAdError e)
         {
@@ -171,9 +193,6 @@ namespace PomodoroGarden
             // After the first success the SDK refreshes the banner by itself.
             Retry(ref _bannerFailures, () => _banner?.LoadAd());
         }
-
-        public bool CanOpenTestSuite => Debug.isDebugBuild && _ready;
-        public void OpenTestSuite() => LevelPlay.LaunchTestSuite();
 
         void OnDestroy()
         {
@@ -197,12 +216,7 @@ namespace PomodoroGarden
                 _interstitial.OnAdClosed -= OnInterstitialClosed;
                 _interstitial.DestroyAd();
             }
-            if (_banner != null)
-            {
-                _banner.OnAdLoaded -= OnBannerLoaded;
-                _banner.OnAdLoadFailed -= OnBannerLoadFailed;
-                _banner.DestroyAd();
-            }
+            DestroyBanner();
         }
     }
 }

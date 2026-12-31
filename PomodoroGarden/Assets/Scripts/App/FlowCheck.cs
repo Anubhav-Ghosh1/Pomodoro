@@ -89,6 +89,19 @@ namespace PomodoroGarden
             Check(model.Data.consentAsked && !model.Data.consentGiven, "declining personalised ads is stored");
             yield return Shot("focus-start");
 
+            foreach (var inset in new[] { 60f, 0f })
+            {
+                App.SimulatedBottomInset = inset;
+                yield return new WaitForSecondsRealtime(.8f);
+                yield return Shot("banner-inset-" + inset);
+                var corners = new Vector3[4];
+                ((RectTransform)Find("FocusTab").transform).GetWorldCorners(corners);
+                var tabsBottom = Screen.height - corners[0].y;
+                var top = FindAnyObjectByType<SimulatedAds>().BannerAt.y;
+                var bottom = top + 50 * Screen.width / 411f;
+                Check(top >= tabsBottom && bottom <= Screen.height - inset + 1, $"banner is between the tabs and the screen edge, inset {inset}: tabs end {tabsBottom}, banner {top} to {bottom}");
+            }
+
             model.SecondsPerMinute = .1;
             for (var s = 1; s <= 2; s++)
             {
