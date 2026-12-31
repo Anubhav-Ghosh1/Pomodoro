@@ -6,7 +6,7 @@ namespace PomodoroGarden
 {
     public partial class App
     {
-        const float ControlsHeight = 590;
+        const float ControlsHeight = 600;
 
         RectTransform _stage;
         PlantGraphic _plant;
@@ -30,6 +30,9 @@ namespace PomodoroGarden
             var glow = Ui.Shape(_stage, "Glow", Ui.Glow, Palette.Beam);
             glow.color = new Color(glow.color.r, glow.color.g, glow.color.b, .34f);
             glow.rectTransform.Fill();
+            var disc = Ui.Shape(_stage, "Disc", Ui.Circle, Palette.Glass);
+            disc.color = new Color(disc.color.r, disc.color.g, disc.color.b, .42f);
+            disc.rectTransform.Fill(8, 8, 8, 8);
             Ui.Shape(_stage, "Track", Ui.Ring, Palette.Track).rectTransform.Fill();
             _ring = Ui.Shape(_stage, "Progress", Ui.Ring, Palette.Accent);
             _ring.rectTransform.Fill();
@@ -49,14 +52,15 @@ namespace PomodoroGarden
             c.anchorMax = new Vector2(1, 0);
             c.pivot = new Vector2(.5f, 0);
             c.sizeDelta = new Vector2(0, ControlsHeight);
+            Ui.Glass(c, "TimerCard").rectTransform.Top(-6, 248, 60);
             _time = Ui.Label(c, "Time", "", 180, Palette.Text, TextAlignmentOptions.Center, true);
-            _time.rectTransform.Top(0, 180);
+            _time.rectTransform.Top(-2, 180);
             _time.characterSpacing = -2;
             _cycle = Ui.Label(c, "Cycle", "", 38, Palette.Muted);
-            _cycle.rectTransform.Top(180, 56);
+            _cycle.rectTransform.Top(170, 56);
 
             var card = Ui.Glass(c, "WaterCard");
-            card.rectTransform.Top(254, 130, 60);
+            card.rectTransform.Top(262, 130, 60);
             _waterText = Ui.Label(card.transform, "Text", "", 36, Palette.Text, TextAlignmentOptions.Left);
             _waterText.rectTransform.At(0, 1, 84, -16, 800, 52);
             Ui.Icon(card.transform, Icon.Drop, Palette.Water).rectTransform.At(0, 1, 34, -22, 38, 38);

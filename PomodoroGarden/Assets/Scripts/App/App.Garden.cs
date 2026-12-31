@@ -63,10 +63,11 @@ namespace PomodoroGarden
             _newer = Ui.Button(page, "NewerIsland", "", 40, Palette.GlassStrong, Palette.Text, () => { _islandIndex++; RefreshGarden(); });
             Ui.Icon(_newer.transform, Icon.Right, Palette.Text).rectTransform.At(.5f, .5f, 0, 0, 44, 44);
 
+            Ui.Glass(page, "NameCard").rectTransform.At(.5f, 0, 0, 398, 700, 146);
             _gardenName = Ui.Label(page, "GardenName", "", 54, Palette.Text, TextAlignmentOptions.Center, true);
             _gardenName.rectTransform.At(.5f, 0, 0, 462, 700, 70);
-            _gardenInfo = Ui.Label(page, "GardenInfo", "", 36, Palette.Muted);
-            _gardenInfo.rectTransform.At(.5f, 0, 0, 410, 980, 50);
+            _gardenInfo = Ui.Label(page, "GardenInfo", "", 34, Palette.Muted);
+            _gardenInfo.rectTransform.At(.5f, 0, 0, 412, 680, 50);
 
             _chips = new GardenChip[Garden.All.Length];
             const float w = 188, gap = 12;
@@ -122,8 +123,8 @@ namespace PomodoroGarden
         {
             var height = _islandsPage.rect.height;
             _island.rectTransform.At(.5f, 1, 0, 0, Mathf.Min(_islandsPage.rect.width - 40, 1200), height - 550);
-            ((RectTransform)_older.transform).At(.5f, 0, -440, 448, 96, 96);
-            ((RectTransform)_newer.transform).At(.5f, 0, 440, 448, 96, 96);
+            ((RectTransform)_older.transform).At(.5f, 0, -440, 423, 96, 96);
+            ((RectTransform)_newer.transform).At(.5f, 0, 440, 423, 96, 96);
 
             const float gap = 20, side = 46;
             var rows = (_cards.Length + PlantColumns - 1) / PlantColumns;
@@ -139,6 +140,7 @@ namespace PomodoroGarden
             _plantsPage.gameObject.SetActive(plants);
             _islandsTab.SetColors(plants ? Color.clear : Palette.Mint, plants ? Palette.Muted : Palette.OnAccent);
             _plantsTab.SetColors(plants ? Palette.Mint : Color.clear, plants ? Palette.OnAccent : Palette.Muted);
+            RefreshScene();
         }
 
         void ViewGarden(string id)
@@ -165,6 +167,7 @@ namespace PomodoroGarden
         {
             RefreshIslands();
             RefreshPlants();
+            RefreshScene();
         }
 
         void RefreshIslands()

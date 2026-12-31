@@ -28,3 +28,6 @@ Thumbs.db
 *.jks
 *.ulf
 *.env
+
+# Written by the Unity test runner
+PerformanceTestRun*.json*

@@ -9,7 +9,7 @@ namespace PomodoroGarden
     /// <summary>Small helpers for building the palette-styled uGUI hierarchy in code.</summary>
     public static class Ui
     {
-        static Sprite _round, _outline, _pill, _glow, _backdrop, _circle, _ring;
+        static Sprite _round, _outline, _pill, _glow, _fade, _circle, _ring;
         static TMP_FontAsset _regular, _bold;
         static Sprite Round => _round ? _round : _round = MakeSprite(96, 0, 36);
         public static Sprite Circle => _circle ? _circle : _circle = MakeSprite(128, 0, 0);
@@ -21,32 +21,8 @@ namespace PomodoroGarden
             var fade = Mathf.Clamp01(1 - new Vector2(u - .5f, v - .5f).magnitude * 2);
             return new Color(1, 1, 1, fade * fade * (3 - 2 * fade));
         });
-        /// <summary>Morning light falling through a forest onto dark undergrowth.</summary>
-        public static Sprite Backdrop => _backdrop ? _backdrop : _backdrop = Paint(216, 480, BackdropAt);
-
-        static readonly Vector4[] Bushes = // centre x, centre y, radius x, radius y
-        {
-            new Vector4(.05f, .02f, .42f, .24f), new Vector4(.45f, -.04f, .4f, .2f), new Vector4(.98f, .03f, .38f, .2f)
-        };
-
-        static Color BackdropAt(float u, float v)
-        {
-            var c = v > .5f ? Color.Lerp(Palette.Background, Palette.BackdropTop, Mathf.SmoothStep(0, 1, (v - .5f) * 2))
-                : Color.Lerp(Palette.BackdropBottom, Palette.Background, Mathf.SmoothStep(0, 1, v * 2));
-            float beams = 0, across = u - (v - 1) * -.42f;
-            for (var i = 0; i < 5; i++)
-            {
-                var off = (across - (-.12f + i * .27f)) / (i % 2 == 0 ? .05f : .085f);
-                beams += Mathf.Exp(-off * off) * (i % 2 == 0 ? .2f : .3f);
-            }
-            c = Color.Lerp(c, Palette.Beam, beams * Mathf.SmoothStep(0, 1, (v - .22f) / .78f) * (.55f + .45f * u));
-            foreach (var b in Bushes)
-            {
-                var d = new Vector2((u - b.x) / b.z, (v - b.y) / b.w).magnitude;
-                c = Color.Lerp(c, Palette.BackdropBottom, Mathf.SmoothStep(0, 1, (1.05f - d) / .12f) * .5f);
-            }
-            return c;
-        }
+        /// <summary>Clear at the top, solid at the bottom.</summary>
+        public static Sprite Fade => _fade ? _fade : _fade = Paint(4, 128, (u, v) => new Color(1, 1, 1, Mathf.SmoothStep(1, 0, v)));
 
         static Sprite Paint(int w, int h, Func<float, float, Color> at)
         {

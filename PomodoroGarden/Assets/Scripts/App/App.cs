@@ -24,7 +24,10 @@ namespace PomodoroGarden
         RectTransform[] _screens;
         Button[] _tabs;
         IconGraphic[] _tabIcons;
-        Image _backdrop, _adDock;
+        Image _backdrop, _shade, _veil, _adDock;
+        SceneryGraphic _scenery;
+        readonly RectTransform[] _clouds = new RectTransform[3];
+        string _scene;
         TextMeshProUGUI _toast;
         float _toastUntil;
         GameObject _dialog;
@@ -98,6 +101,7 @@ namespace PomodoroGarden
             if (Model.Data.consentAsked && Model.Tick(out var finished)) OnPhaseFinished(finished);
 
             Screen.sleepTimeout = Model.Data.running ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
+            DriftClouds();
             if (_screens[0].gameObject.activeSelf) RefreshFocus();
             if (_toast.gameObject.activeSelf && Time.unscaledTime > _toastUntil) _toast.transform.parent.gameObject.SetActive(false);
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnBack(); // Android back
@@ -205,8 +209,7 @@ namespace PomodoroGarden
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
-            _backdrop = Ui.Shape(go.transform, "Background", Ui.Backdrop, Color.white);
-            _backdrop.rectTransform.Fill();
+            BuildScene(go.transform);
             _safe = Ui.Rect(go.transform, "SafeArea").Fill();
             BuildAdDock();
             _content = Ui.Rect(_safe, "Content").Fill();
@@ -244,6 +247,63 @@ namespace PomodoroGarden
             _toast = Ui.Label(toastBox.transform, "Label", "", 38, Palette.OnAccent);
             _toast.rectTransform.Fill(30, 10, 30, 10);
             toastBox.gameObject.SetActive(false);
+        }
+
+        /// <summary>A painted garden behind everything. It has its own canvas so its drifting parts don't redraw the screens.</summary>
+        void BuildScene(Transform root)
+        {
+            var layer = Ui.Rect(root, "Scene").Fill();
+            layer.gameObject.AddComponent<Canvas>();
+            _backdrop = Ui.Shape(layer, "Picture", null, Color.white);
+            var fit = _backdrop.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectRatio = 1080f / 2400f;
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            var cloud = Resources.Load<Sprite>("Backdrops/cloud");
+            for (var i = 0; i < _clouds.Length; i++) _clouds[i] = Ui.Shape(layer, "Cloud" + i, cloud, Color.white).rectTransform;
+            _scenery = Ui.Vector<SceneryGraphic>(layer, "Drift");
+            _scenery.rectTransform.Fill();
+            _shade = Ui.Shape(layer, "Shade", Ui.Fade, Color.white);
+            _shade.rectTransform.anchorMin = Vector2.zero;
+            _shade.rectTransform.anchorMax = new Vector2(1, .56f);
+            _shade.rectTransform.offsetMin = _shade.rectTransform.offsetMax = Vector2.zero;
+            _veil = Ui.Shape(layer, "Veil", null, Color.clear);
+            _veil.rectTransform.Fill();
+        }
+
+        /// <summary>Browsing the islands previews each garden's scene. Pages full of cards get a calmer, dimmed one.</summary>
+        void RefreshScene()
+        {
+            var gardenTab = _screens[1].gameObject.activeSelf;
+            var browsing = gardenTab && _islandsPage.gameObject.activeSelf;
+            ShowScene(browsing ? _viewed : Model.Data.currentGarden);
+            var veil = GardenTheme.Get(_scene).Shade;
+            veil.a = _screens[2].gameObject.activeSelf || gardenTab && !browsing ? .5f : 0;
+            _veil.color = veil;
+        }
+
+        void ShowScene(string garden)
+        {
+            if (_scene == garden) return;
+            _scene = garden;
+            _backdrop.sprite = Resources.Load<Sprite>("Backdrops/" + garden);
+            _scenery.Garden = garden;
+            var shade = GardenTheme.Get(garden).Shade;
+            shade.a = .8f;
+            _shade.color = shade;
+            var cloud = garden == "moonlit" ? new Color(.62f, .6f, .86f, .3f) : garden == "autumn" || garden == "dunes" ? new Color(1, .9f, .82f, .5f) : new Color(1, 1, 1, .62f);
+            foreach (var c in _clouds) c.GetComponent<Image>().color = cloud;
+        }
+
+        void DriftClouds()
+        {
+            var size = ((RectTransform)_backdrop.transform.parent).rect.size;
+            for (var i = 0; i < _clouds.Length; i++)
+            {
+                var w = new[] { 400f, 270f, 330f }[i];
+                var span = size.x + w;
+                var x = Mathf.Repeat(new[] { .12f, .62f, .93f }[i] * span + Time.unscaledTime * (7 + i * 3), span) - w;
+                _clouds[i].At(0, 1, x, -size.y * new[] { .1f, .065f, .3f }[i], w, w * 240 / 560);
+            }
         }
 
         /// <summary>
@@ -339,7 +399,6 @@ namespace PomodoroGarden
 
         void RefreshAll()
         {
-            _backdrop.color = GardenTheme.Get(Model.Data.currentGarden).Light;
             RefreshFocus();
             RefreshGarden();
             RefreshHistory();
